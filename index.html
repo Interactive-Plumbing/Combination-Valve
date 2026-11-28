@@ -342,7 +342,8 @@
   <div class="workspace">
     <div class="viewer-pane" id="viewer-pane">
       <div class="sketchfab-embed-wrapper">
-        <iframe title="Meshy_AI_ Brass_ Valve_ Assembly_" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/2503201ee83844a0afd1ad2319a94957/embed"></iframe>
+        <!-- Sketchfab Viewer API populates this iframe cleanly when client.init runs -->
+        <iframe id="sketchfab-frame" title="Meshy_AI_ Brass_ Valve_ Assembly_" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share></iframe>
         <p style="font-size: 13px; font-weight: normal; margin: 5px; color: #4A4A4A;">
           <a href="https://sketchfab.com/3d-models/meshy-ai--brass--valve--assembly-2503201ee83844a0afd1ad2319a94957" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;">Meshy_AI_ Brass_ Valve_ Assembly_</a>
           by
@@ -353,7 +354,7 @@
       </div>
 
       <div class="controls-bar">
-        <span>Drag model to orbit • Select a component on the right to view notes</span>
+        <span>Drag model to orbit • Click an annotation or select a component on the right</span>
         <div class="btn-group">
           <button class="btn-small" onclick="resetSelection()">Reset View</button>
         </div>
@@ -440,6 +441,7 @@
 
   <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
   <script>
+    const MODEL_UID = '2503201ee83844a0afd1ad2319a94957';
     const frame = document.getElementById('sketchfab-frame');
     const infoPane = document.getElementById('info-pane');
     const activeBanner = document.getElementById('active-banner');
@@ -456,14 +458,14 @@
     };
 
     const partKeywords = {
-      1: ['cold water inlet', 'cold mains', 'mains in', 'inlet'],
-      2: ['pressure reducing', 'prv', 'reducing valve'],
-      3: ['expansion relief', 'relief valve', 'tundish'],
-      4: ['cold water to cylinder', 'cylinder feed', 'supply to cylinder', 'cylinder'],
-      5: ['expansion vessel', 'vessel port', 'connection to expansion'],
-      6: ['balanced cold', 'balanced feed'],
-      7: ['strainer', 'filter', 'mesh'],
-      8: ['non return', 'non-return', 'check valve', 'one way']
+      1: ['cold water inlet', 'cold mains', 'mains in', 'mains water', 'inlet', '1.', '1 '],
+      2: ['pressure reducing', 'prv', 'reducing valve', '2.', '2 '],
+      3: ['expansion relief', 'relief valve', 'tundish', 'd1', '3.', '3 '],
+      4: ['cold water to cylinder', 'cylinder feed', 'supply to cylinder', 'cylinder', '4.', '4 '],
+      5: ['expansion vessel', 'vessel port', 'connection to expansion', 'vessel', '5.', '5 '],
+      6: ['balanced cold', 'balanced feed', 'balanced', '6.', '6 '],
+      7: ['strainer', 'filter', 'mesh', '7.', '7 '],
+      8: ['non return', 'non-return', 'check valve', 'one way', '8.', '8 ']
     };
 
     // Switch right-pane tabs
@@ -482,12 +484,36 @@
     // Match a Sketchfab annotation to one of the 8 component cards
     function resolveComponentFromAnnotation(index, info) {
       try {
-        const combinedLabel = `${(info && info.name) || ''} ${(info && info.description) || ''}`.toLowerCase();
+        const nameText = (info && info.name) || '';
+        const descText = (info && info.description) || '';
+        const combinedLabel = `${nameText} ${descText}`.toLowerCase();
+
+        // Check leading index/number in annotation name or description first
+        const leadingMatch = combinedLabel.match(/^\s*#?\s*([1-8])(?:\b|[.):\-\s])/);
+        if (leadingMatch) {
+          return Number(leadingMatch[1]);
+        }
+
+        // Score keyword matches across the annotation name and description
+        let bestPart = null;
+        let bestScore = 0;
+
         for (const [partNumStr, keywords] of Object.entries(partKeywords)) {
-          if (keywords.some(kw => combinedLabel.includes(kw))) {
-            return Number(partNumStr);
+          let score = 0;
+          for (const kw of keywords) {
+            if (nameText.toLowerCase().includes(kw)) score += 3;
+            if (descText.toLowerCase().includes(kw)) score += 1;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestPart = Number(partNumStr);
           }
         }
+
+        if (bestPart !== null && bestScore > 0) {
+          return bestPart;
+        }
+
         if (typeof index === 'number' && index >= 0 && index < 8) {
           return index + 1;
         }
@@ -580,46 +606,114 @@
     }
 
     // Initialize Sketchfab Viewer API to listen for annotation selection events
-    function initSketchfabAnnotations() {
+    function initSketchfabAnnotations(attempt = 0) {
       try {
-        if (!window.Sketchfab || !frame) return;
+        if (!frame) return;
+        if (!window.Sketchfab) {
+          if (attempt < 20) {
+            setTimeout(() => initSketchfabAnnotations(attempt + 1), 250);
+          }
+          return;
+        }
+
+        // Remove any existing src attribute so Sketchfab API controls embed loading cleanly
+        if (frame.hasAttribute('src')) {
+          frame.removeAttribute('src');
+        }
+
+        let cachedAnnotations = [];
         const client = new window.Sketchfab(frame);
-        client.init('2503201ee83844a0afd1ad2319a94957', {
+
+        client.init(MODEL_UID, {
           autostart: 1,
+          transparent: 1,
+          ui_annotations: 1,
           success: function onSuccess(api) {
-            api.start();
-            api.addEventListener('viewerready', function onViewerReady() {
-              api.addEventListener('annotationSelect', function onAnnotationSelect(index) {
-                try {
-                  if (typeof index !== 'number' || index < 0) return;
-                  api.getAnnotationList(function onAnnotations(err, annotations) {
-                    const info = (!err && Array.isArray(annotations) && annotations[index])
-                      ? { ...annotations[index], index }
-                      : { index };
-                    const matchedPart = resolveComponentFromAnnotation(index, info);
-                    const targetPart = matchedPart || ((index % 8) + 1);
-                    selectPart(targetPart, info);
+            try {
+              api.start();
+              api.addEventListener('viewerready', function onViewerReady() {
+                if (typeof api.getAnnotationList === 'function') {
+                  api.getAnnotationList(function onInitialList(err, annotations) {
+                    if (!err && Array.isArray(annotations)) {
+                      cachedAnnotations = annotations;
+                    }
                   });
-                } catch (eventErr) {
-                  console.error('Error handling annotationSelect:', eventErr);
                 }
+
+                const handleSelectedAnnotation = function (index) {
+                  try {
+                    if (typeof index !== 'number' || index < 0) return;
+
+                    const applySelection = (infoObj) => {
+                      const info = infoObj ? { ...infoObj, index } : { index };
+                      const matchedPart = resolveComponentFromAnnotation(index, info);
+                      const targetPart = matchedPart || ((index % 8) + 1);
+                      selectPart(targetPart, info);
+                    };
+
+                    if (Array.isArray(cachedAnnotations) && cachedAnnotations[index]) {
+                      applySelection(cachedAnnotations[index]);
+                      return;
+                    }
+
+                    if (typeof api.getAnnotation === 'function') {
+                      api.getAnnotation(index, function onSingleAnnotation(err, singleInfo) {
+                        if (!err && singleInfo) {
+                          cachedAnnotations[index] = singleInfo;
+                          applySelection(singleInfo);
+                          return;
+                        }
+                        if (typeof api.getAnnotationList === 'function') {
+                          api.getAnnotationList(function onAnnotations(listErr, annotations) {
+                            if (!listErr && Array.isArray(annotations)) {
+                              cachedAnnotations = annotations;
+                              applySelection(annotations[index] || null);
+                            } else {
+                              applySelection(null);
+                            }
+                          });
+                        } else {
+                          applySelection(null);
+                        }
+                      });
+                    } else if (typeof api.getAnnotationList === 'function') {
+                      api.getAnnotationList(function onAnnotations(err, annotations) {
+                        if (!err && Array.isArray(annotations)) {
+                          cachedAnnotations = annotations;
+                          applySelection(annotations[index] || null);
+                        } else {
+                          applySelection(null);
+                        }
+                      });
+                    } else {
+                      applySelection(null);
+                    }
+                  } catch (eventErr) {
+                    console.error('Error handling annotationSelect:', eventErr);
+                  }
+                };
+
+                api.addEventListener('annotationSelect', handleSelectedAnnotation);
               });
-            });
+            } catch (apiErr) {
+              console.error('Error binding Sketchfab API events:', apiErr);
+            }
           },
           error: function onError() {
-            console.warn('Sketchfab Viewer API unavailable; embed remains interactive.');
+            // Fallback to direct embed URL if Viewer API initialization is restricted
+            frame.src = `https://sketchfab.com/models/${MODEL_UID}/embed`;
           }
         });
       } catch (err) {
         console.error('Error initializing Sketchfab API:', err);
+        frame.src = `https://sketchfab.com/models/${MODEL_UID}/embed`;
       }
     }
 
-    // Clear active highlights and reload the Sketchfab embed view
+    // Clear active highlights and reinitialize the Sketchfab embed view
     function resetSelection() {
       try {
         clearAllComponentSelections();
-        frame.src = frame.src;
         initSketchfabAnnotations();
       } catch (err) {
         console.error('Error resetting view:', err);
