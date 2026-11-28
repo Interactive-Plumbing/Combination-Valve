@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cold Water Inlet Control Set (Caleffi Multibloc) - 3D Trainer</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --accent: #d9534f;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      z-index: 10;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .reg-pill {
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Left viewer pane holding the Sketchfab model embed */
+    .viewer-pane {
+      flex: 1.4;
+      position: relative;
+      background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sketchfab-embed-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .sketchfab-embed-wrapper iframe {
+      width: 100%;
+      height: calc(100% - 28px);
+      border: 0;
+      display: block;
+    }
+
+    .sketchfab-credit {
+      height: 28px;
+      font-size: 13px;
+      font-weight: normal;
+      margin: 0;
+      padding: 4px 12px;
+      color: #4A4A4A;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sketchfab-credit a {
+      font-weight: bold;
+      color: #1CAAD9;
+      text-decoration: none;
+    }
+
+    .sketchfab-credit a:hover {
+      text-decoration: underline;
+    }
+
+    .controls-bar {
+      position: absolute;
+      bottom: 38px;
+      left: 14px;
+      right: 14px;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .btn-small:hover {
+      opacity: 0.9;
+    }
+
+    /* Right information pane */
+    .info-pane {
+      flex: 1;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-width: 460px;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border-bottom: 3px solid transparent;
+      color: #64748b;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fff;
+    }
+
+    .active-banner {
+      display: none;
+      margin: 14px 18px 0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .active-banner.visible {
+      display: block;
+    }
+
+    .tab-content {
+      padding: 18px;
+      display: none;
+      flex: 1;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .part-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .part-card:hover,
+    .part-card.active {
+      border-color: var(--primary);
+      background: #f0f7ff;
+      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.12);
+    }
+
+    .part-card h3 {
+      font-size: 0.95rem;
+      color: var(--primary);
+      margin-bottom: 0;
+    }
+
+    .part-card.active h3 {
+      margin-bottom: 6px;
+    }
+
+    .annotation-detail {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      border-left: 3px solid var(--primary);
+      color: #0f172a;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .part-card.active .annotation-detail.has-annotation {
+      display: block;
+    }
+
+    .reg-box {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 12px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .quiz-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .quiz-opt:hover {
+      background: #f1f5f9;
+    }
+
+    .quiz-opt.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .quiz-opt.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    #quiz-feedback {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      .workspace {
+        flex-direction: column;
+      }
+
+      .viewer-pane {
+        height: 48vh;
+        flex: none;
+      }
+
+      .info-pane {
+        max-width: 100%;
+        height: 52vh;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Cold Water Inlet Control Set (Caleffi Multibloc)</h1>
+    <span class="reg-pill">UK Building Regs Part G3</span>
+  </header>
+
+  <div class="workspace">
+    <div class="viewer-pane" id="viewer-pane">
+      <div class="sketchfab-embed-wrapper">
+        <!-- Sketchfab Viewer API populates this iframe cleanly when client.init runs -->
+        <iframe id="sketchfab-frame" title="Meshy_AI_ Brass_ Valve_ Assembly_" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share></iframe>
+        <p style="font-size: 13px; font-weight: normal; margin: 5px; color: #4A4A4A;">
+          <a href="https://sketchfab.com/3d-models/meshy-ai--brass--valve--assembly-2503201ee83844a0afd1ad2319a94957" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;">Meshy_AI_ Brass_ Valve_ Assembly_</a>
+          by
+          <a href="https://sketchfab.com/DefiniteWall4889" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;">DefiniteWall4889</a>
+          on
+          <a href="https://sketchfab.com" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;">Sketchfab</a>
+        </p>
+      </div>
+
+      <div class="controls-bar">
+        <span>Drag model to orbit • Click an annotation or select a component on the right</span>
+        <div class="btn-group">
+          <button class="btn-small" onclick="resetSelection()">Reset View</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-pane" id="info-pane">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('parts', this)">Components</div>
+        <div class="tab" onclick="switchTab('regs', this)">G3 &amp; Flow Path</div>
+        <div class="tab" onclick="switchTab('quiz', this)">Fault Check</div>
+      </div>
+
+      <div class="active-banner" id="active-banner"></div>
+
+      <div id="tab-parts" class="tab-content active">
+        <div class="part-card" id="card-1" onclick="selectPart(1)">
+          <h3>1. Cold water inlet</h3>
+          <div class="annotation-detail" id="annotation-detail-1"></div>
+        </div>
+
+        <div class="part-card" id="card-2" onclick="selectPart(2)">
+          <h3>2. Pressure reducing valve</h3>
+          <div class="annotation-detail" id="annotation-detail-2"></div>
+        </div>
+
+        <div class="part-card" id="card-3" onclick="selectPart(3)">
+          <h3>3. Expansion relief valve</h3>
+          <div class="annotation-detail" id="annotation-detail-3"></div>
+        </div>
+
+        <div class="part-card" id="card-4" onclick="selectPart(4)">
+          <h3>4. Cold water to cylinder</h3>
+          <div class="annotation-detail" id="annotation-detail-4"></div>
+        </div>
+
+        <div class="part-card" id="card-5" onclick="selectPart(5)">
+          <h3>5. Connection to expansion vessel</h3>
+          <div class="annotation-detail" id="annotation-detail-5"></div>
+        </div>
+
+        <div class="part-card" id="card-6" onclick="selectPart(6)">
+          <h3>6. Balanced cold feed</h3>
+          <div class="annotation-detail" id="annotation-detail-6"></div>
+        </div>
+
+        <div class="part-card" id="card-7" onclick="selectPart(7)">
+          <h3>7. Strainer</h3>
+          <div class="annotation-detail" id="annotation-detail-7"></div>
+        </div>
+
+        <div class="part-card" id="card-8" onclick="selectPart(8)">
+          <h3>8. Non return valve</h3>
+          <div class="annotation-detail" id="annotation-detail-8"></div>
+        </div>
+      </div>
+
+      <div id="tab-regs" class="tab-content">
+        <div class="part-card">
+          <h3>Multibloc Function</h3>
+          <p>Combines core unvented cold-water control and safety functions into a single brass casting, feeding both the cylinder cold supply and balanced cold requirements.</p>
+        </div>
+        <div class="part-card">
+          <h3>Tundish &amp; Discharge (D1 / D2)</h3>
+          <p>The expansion relief discharge connects via <strong>D1</strong> to a visible tundish, followed by <strong>D2</strong> with a continuous fall to a safe termination.</p>
+        </div>
+        <div class="part-card">
+          <h3>Commissioning Checks</h3>
+          <p>• Confirm expansion vessel pre-charge is set properly.<br>
+            • Check regulated pressure and balanced cold connections.<br>
+            • Test relief operation and verify clear discharge through the tundish.</p>
+        </div>
+      </div>
+
+      <div id="tab-quiz" class="tab-content">
+        <div class="quiz-meta" id="q-meta">Fault Scenario 1 of 6</div>
+        <p class="quiz-q" id="q-text"></p>
+        <div id="q-options"></div>
+        <div id="quiz-feedback"></div>
+        <button class="btn-small" style="margin-top: 14px;" onclick="nextQuestion()">Next Fault Scenario &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
+  <script>
+    const MODEL_UID = '2503201ee83844a0afd1ad2319a94957';
+    const frame = document.getElementById('sketchfab-frame');
+    const infoPane = document.getElementById('info-pane');
+    const activeBanner = document.getElementById('active-banner');
+
+    const partSummaries = {
+      1: "Incoming cold mains supply connection feeding the multibloc inlet control group and directing water through the pressure and safety stages.",
+      2: "Steps down fluctuating cold mains pressure to a controlled working pressure (commonly set around 3 bar) to protect downstream fittings and appliances.",
+      3: "Safety relief valve that opens when thermal expansion pressure exceeds its set rating, discharging via D1 pipework to a visible tundish.",
+      4: "Regulated cold water feed outlet supplying the unvented hot water storage cylinder for heating and hot water draw-off.",
+      5: "Dedicated port for the potable expansion vessel, providing a compressible cushion to absorb water expansion during cylinder heat-up.",
+      6: "Supplies cold water regulated to match the system working pressure so thermostatic mixers and balanced outlets experience even pressure.",
+      7: "Fine mesh strainer that traps grit, scale, and pipe debris before they can foul valve seats or restrict flow through the control group.",
+      8: "Single check valve that prevents back-flow of expanded or heated water toward the cold mains supply and balanced cold take-off."
+    };
+
+    const partKeywords = {
+      1: ['cold water inlet', 'cold mains', 'mains in', 'mains water', 'inlet', '1.', '1 '],
+      2: ['pressure reducing', 'prv', 'reducing valve', '2.', '2 '],
+      3: ['expansion relief', 'relief valve', 'tundish', 'd1', '3.', '3 '],
+      4: ['cold water to cylinder', 'cylinder feed', 'supply to cylinder', 'cylinder', '4.', '4 '],
+      5: ['expansion vessel', 'vessel port', 'connection to expansion', 'vessel', '5.', '5 '],
+      6: ['balanced cold', 'balanced feed', 'balanced', '6.', '6 '],
+      7: ['strainer', 'filter', 'mesh', '7.', '7 '],
+      8: ['non return', 'non-return', 'check valve', 'one way', '8.', '8 ']
+    };
+
+    // Switch right-pane tabs
+    function switchTab(tabId, el) {
+      try {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        if (el) el.classList.add('active');
+        const targetTab = document.getElementById('tab-' + tabId);
+        if (targetTab) targetTab.classList.add('active');
+      } catch (err) {
+        console.error('Error switching tab:', err);
+      }
+    }
+
+    // Match a Sketchfab annotation to one of the 8 component cards
+    function resolveComponentFromAnnotation(index, info) {
+      try {
+        const nameText = (info && info.name) || '';
+        const descText = (info && info.description) || '';
+        const combinedLabel = `${nameText} ${descText}`.toLowerCase();
+
+        // Check leading index/number in annotation name or description first
+        const leadingMatch = combinedLabel.match(/^\s*#?\s*([1-8])(?:\b|[.):\-\s])/);
+        if (leadingMatch) {
+          return Number(leadingMatch[1]);
+        }
+
+        // Score keyword matches across the annotation name and description
+        let bestPart = null;
+        let bestScore = 0;
+
+        for (const [partNumStr, keywords] of Object.entries(partKeywords)) {
+          let score = 0;
+          for (const kw of keywords) {
+            if (nameText.toLowerCase().includes(kw)) score += 3;
+            if (descText.toLowerCase().includes(kw)) score += 1;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestPart = Number(partNumStr);
+          }
+        }
+
+        if (bestPart !== null && bestScore > 0) {
+          return bestPart;
+        }
+
+        if (typeof index === 'number' && index >= 0 && index < 8) {
+          return index + 1;
+        }
+        return null;
+      } catch (err) {
+        console.error('Error resolving component from annotation:', err);
+        return null;
+      }
+    }
+
+    // Sanitize text so part names or references to Sketchfab are not displayed
+    function sanitizeNoteText(rawText, partNum) {
+      const partTitles = {
+        1: 'cold water inlet',
+        2: 'pressure reducing valve',
+        3: 'expansion relief valve',
+        4: 'cold water to cylinder',
+        5: 'connection to expansion vessel',
+        6: 'balanced cold feed',
+        7: 'strainer',
+        8: 'non return valve'
+      };
+
+      let cleaned = (rawText || '').replace(/\bsketchfab\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+      const targetTitle = partNum ? partTitles[partNum] : '';
+
+      if (targetTitle) {
+        const escapedTitle = targetTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleaned = cleaned
+          .replace(new RegExp(`^\\s*${partNum}\\s*[. :-]+\\s*${escapedTitle}\\s*[:.-]?\\s*`, 'i'), '')
+          .replace(new RegExp(`^\\s*${escapedTitle}\\s*[:.-]+\\s*`, 'i'), '')
+          .trim();
+      }
+
+      // Avoid showing raw text if it only contains the part title itself
+      if (targetTitle && cleaned.toLowerCase() === targetTitle) {
+        return '';
+      }
+
+      return cleaned;
+    }
+
+    // Clear all component card notes and active highlights
+    function clearAllComponentSelections() {
+      document.querySelectorAll('.part-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.annotation-detail').forEach(d => {
+        d.textContent = '';
+        d.classList.remove('has-annotation');
+      });
+      activeBanner.textContent = '';
+      activeBanner.classList.remove('visible');
+    }
+
+    // Display annotation or summary details once inside the selected component card
+    function setCardAnnotationDetail(num, annotationInfo) {
+      try {
+        const detailEl = document.getElementById('annotation-detail-' + num);
+        if (!detailEl) return;
+
+        const rawDesc = annotationInfo && typeof annotationInfo.description === 'string'
+          ? annotationInfo.description
+          : '';
+        const sanitizedDesc = sanitizeNoteText(rawDesc, num);
+        const fallbackNote = sanitizeNoteText(partSummaries[num] || '', num);
+        const noteText = sanitizedDesc || fallbackNote;
+
+        detailEl.textContent = noteText;
+        detailEl.classList.toggle('has-annotation', Boolean(noteText));
+      } catch (err) {
+        console.error('Error setting card annotation detail:', err);
+      }
+    }
+
+    // Highlight matching component card and reveal its note once inside the card
+    function selectPart(num, annotationInfo = null) {
+      try {
+        switchTab('parts', document.querySelectorAll('.tab')[0]);
+        clearAllComponentSelections();
+
+        const card = document.getElementById('card-' + num);
+        setCardAnnotationDetail(num, annotationInfo);
+
+        if (card) {
+          card.classList.add('active');
+          infoPane.scrollTo({ top: Math.max(0, card.offsetTop - infoPane.offsetTop - 60), behavior: 'smooth' });
+        }
+      } catch (err) {
+        console.error('Error selecting component:', err);
+      }
+    }
+
+    // Initialize Sketchfab Viewer API to listen for annotation selection events
+    function initSketchfabAnnotations(attempt = 0) {
+      try {
+        if (!frame) return;
+        if (!window.Sketchfab) {
+          if (attempt < 20) {
+            setTimeout(() => initSketchfabAnnotations(attempt + 1), 250);
+          }
+          return;
+        }
+
+        // Remove any existing src attribute so Sketchfab API controls embed loading cleanly
+        if (frame.hasAttribute('src')) {
+          frame.removeAttribute('src');
+        }
+
+        let cachedAnnotations = [];
+        const client = new window.Sketchfab(frame);
+
+        client.init(MODEL_UID, {
+          autostart: 1,
+          transparent: 1,
+          ui_annotations: 1,
+          success: function onSuccess(api) {
+            try {
+              api.start();
+              api.addEventListener('viewerready', function onViewerReady() {
+                if (typeof api.getAnnotationList === 'function') {
+                  api.getAnnotationList(function onInitialList(err, annotations) {
+                    if (!err && Array.isArray(annotations)) {
+                      cachedAnnotations = annotations;
+                    }
+                  });
+                }
+
+                const handleSelectedAnnotation = function (index) {
+                  try {
+                    if (typeof index !== 'number' || index < 0) return;
+
+                    const applySelection = (infoObj) => {
+                      const info = infoObj ? { ...infoObj, index } : { index };
+                      const matchedPart = resolveComponentFromAnnotation(index, info);
+                      const targetPart = matchedPart || ((index % 8) + 1);
+                      selectPart(targetPart, info);
+                    };
+
+                    if (Array.isArray(cachedAnnotations) && cachedAnnotations[index]) {
+                      applySelection(cachedAnnotations[index]);
+                      return;
+                    }
+
+                    if (typeof api.getAnnotation === 'function') {
+                      api.getAnnotation(index, function onSingleAnnotation(err, singleInfo) {
+                        if (!err && singleInfo) {
+                          cachedAnnotations[index] = singleInfo;
+                          applySelection(singleInfo);
+                          return;
+                        }
+                        if (typeof api.getAnnotationList === 'function') {
+                          api.getAnnotationList(function onAnnotations(listErr, annotations) {
+                            if (!listErr && Array.isArray(annotations)) {
+                              cachedAnnotations = annotations;
+                              applySelection(annotations[index] || null);
+                            } else {
+                              applySelection(null);
+                            }
+                          });
+                        } else {
+                          applySelection(null);
+                        }
+                      });
+                    } else if (typeof api.getAnnotationList === 'function') {
+                      api.getAnnotationList(function onAnnotations(err, annotations) {
+                        if (!err && Array.isArray(annotations)) {
+                          cachedAnnotations = annotations;
+                          applySelection(annotations[index] || null);
+                        } else {
+                          applySelection(null);
+                        }
+                      });
+                    } else {
+                      applySelection(null);
+                    }
+                  } catch (eventErr) {
+                    console.error('Error handling annotationSelect:', eventErr);
+                  }
+                };
+
+                api.addEventListener('annotationSelect', handleSelectedAnnotation);
+              });
+            } catch (apiErr) {
+              console.error('Error binding Sketchfab API events:', apiErr);
+            }
+          },
+          error: function onError() {
+            // Fallback to direct embed URL if Viewer API initialization is restricted
+            frame.src = `https://sketchfab.com/models/${MODEL_UID}/embed`;
+          }
+        });
+      } catch (err) {
+        console.error('Error initializing Sketchfab API:', err);
+        frame.src = `https://sketchfab.com/models/${MODEL_UID}/embed`;
+      }
+    }
+
+    // Clear active highlights and reinitialize the Sketchfab embed view
+    function resetSelection() {
+      try {
+        clearAllComponentSelections();
+        initSketchfabAnnotations();
+      } catch (err) {
+        console.error('Error resetting view:', err);
+      }
+    }
+
+    const questions = [
+      {
+        q: "Fault 1: Water drips through the tundish ONLY while the cylinder is heating up, then stops once heating finishes. What is the most likely cause?",
+        opts: [
+          { text: "A. Blocked cold mains inlet on the left", correct: false },
+          { text: "B. Lost air pre-charge or failed diaphragm in the expansion vessel", correct: true },
+          { text: "C. 3 bar balanced cold feed capped off", correct: false }
+        ],
+        exp: "Correct: Without a proper air cushion in the expansion vessel, thermal expansion raises system pressure to the expansion relief valve setting during heat-up."
+      },
+      {
+        q: "Fault 2: Water discharges continuously from the expansion relief port even when the system is cold and not heating. What should you check?",
+        opts: [
+          { text: "A. PRV seat passing or debris holding it open, allowing high mains pressure to lift the relief valve", correct: true },
+          { text: "B. 3 bar balanced cold take-off port", correct: false },
+          { text: "C. Tundish air gap clearance", correct: false }
+        ],
+        exp: "Correct: If incoming mains pressure isn't regulated down properly or debris fouls the PRV seat, pressure can exceed the expansion relief threshold even when cold."
+      },
+      {
+        q: "Fault 3: Hot and cold flow rates at outlets drop noticeably over time, while cold mains pressure at a direct tap outside remains strong. What is a likely fault?",
+        opts: [
+          { text: "A. Scale or grit clogging the integrated line strainer on the PRV/inlet side", correct: true },
+          { text: "B. Expansion vessel over-pressurised with air", correct: false },
+          { text: "C. D2 discharge pipe running with a fall", correct: false }
+        ],
+        exp: "Correct: Debris or scale build-up in the line strainer restricts dynamic flow through the inlet control group."
+      },
+      {
+        q: "Fault 4: A thermostatic mixer shower fluctuates sharply in temperature whenever another cold tap is opened. Which connection on the inlet set is relevant?",
+        opts: [
+          { text: "A. Expansion relief discharge port", correct: false },
+          { text: "B. 3 bar balanced cold feed (or pressure regulation/balancing setup)", correct: true },
+          { text: "C. Tundish inlet", correct: false }
+        ],
+        exp: "Correct: Balanced cold water feeds help keep cold and hot pressures matched so cold draw-off doesn't cause severe temperature swings."
+      },
+      {
+        q: "Fault 5: When testing the expansion relief valve, water barely trickles out or backs up toward the valve body. What should you inspect?",
+        opts: [
+          { text: "A. Expansion vessel air valve cap", correct: false },
+          { text: "B. D1 / D2 discharge pipework for blockages, kinks, or improper fall/termination", correct: true },
+          { text: "C. Cold water supply to cylinder isolation", correct: false }
+        ],
+        exp: "Correct: Restricted or blocked discharge pipework (D1/D2) prevents safe, free discharge from the relief valve through the tundish."
+      },
+      {
+        q: "Fault 6: Water is weeping from the expansion vessel connection port (lower right) even after tightening the union/fitting. What is a common cause?",
+        opts: [
+          { text: "A. Damaged/worn washer or seal, or misaligned threads on the vessel connection", correct: true },
+          { text: "B. Cold mains inlet valve fully open", correct: false },
+          { text: "C. Cylinder thermostat set to 60°C", correct: false }
+        ],
+        exp: "Correct: A damaged sealing washer/gasket, debris on the sealing face, or cross-threaded connection can cause a leak at the vessel port."
+      }
+    ];
+
+    let qIndex = 0;
+
+    // Render the active fault-check question and answer choices
+    function renderQuestion() {
+      try {
+        const item = questions[qIndex];
+        document.getElementById('q-meta').textContent = `Fault Scenario ${qIndex + 1} of ${questions.length}`;
+        document.getElementById('q-text').textContent = item.q;
+        document.getElementById('quiz-feedback').textContent = "";
+        const optsContainer = document.getElementById('q-options');
+        optsContainer.innerHTML = "";
+        item.opts.forEach(o => {
+          const b = document.createElement('button');
+          b.className = 'quiz-opt';
+          b.textContent = o.text;
+          b.onclick = () => checkAnswer(b, o.correct);
+          optsContainer.appendChild(b);
+        });
+      } catch (err) {
+        console.error('Error rendering question:', err);
+      }
+    }
+
+    // Evaluate a selected answer option and display feedback
+    function checkAnswer(btn, isCorrect) {
+      try {
+        const buttons = document.querySelectorAll('.quiz-opt');
+        buttons.forEach(b => b.disabled = true);
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        document.getElementById('quiz-feedback').textContent = isCorrect
+          ? questions[qIndex].exp
+          : "Incorrect — review the fault symptom and try the next scenario.";
+      } catch (err) {
+        console.error('Error checking answer:', err);
+      }
+    }
+
+    // Advance to the next fault scenario
+    function nextQuestion() {
+      qIndex = (qIndex + 1) % questions.length;
+      renderQuestion();
+    }
+
+    renderQuestion();
+    initSketchfabAnnotations();
+  </script>
+</body>
+</html>
