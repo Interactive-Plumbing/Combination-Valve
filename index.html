@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Caleffi Unvented Combination Valve - 3D Trainer</title>
+  <title>Cold Water Inlet Control Set (Caleffi Multibloc) - 3D Trainer</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -22,13 +22,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.15); z-index: 10; gap: 10px;
     }
     header h1 { font-size: 1.05rem; font-weight: 600; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
     .reg-pill { font-size: 0.78rem; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 12px; }
-    .btn-header {
-      background: #ffffff; color: var(--primary); border: none; padding: 5px 10px;
-      border-radius: 5px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
-    }
-    .btn-header:hover { background: #e2e8f0; }
 
     .workspace { display: flex; flex: 1; overflow: hidden; }
 
@@ -71,7 +65,7 @@
     .sketchfab-credit a { font-weight: bold; color: #1CAAD9; text-decoration: none; }
     .sketchfab-credit a:hover { text-decoration: underline; }
 
-    /* Overlay callout pins with pointer stem & arrow */
+    /* Overlay pins with pointer stems & directional tips toward the valve */
     .pin-overlay {
       position: absolute;
       inset: 0;
@@ -101,6 +95,7 @@
       transition: transform 0.2s, background 0.2s;
     }
 
+    /* Default downward stem & arrow tip */
     .pin::after {
       content: "";
       position: absolute;
@@ -112,7 +107,6 @@
       transform: translateX(-50%);
       pointer-events: none;
     }
-
     .pin::before {
       content: "▾";
       position: absolute;
@@ -125,9 +119,58 @@
       pointer-events: none;
     }
 
+    /* Right-pointing arrow stem for pins on the left of the valve */
+    .pin.dir-right::after {
+      left: 100%;
+      top: 50%;
+      width: 16px;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    .pin.dir-right::before {
+      content: "▸";
+      left: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    /* Left-pointing arrow stem for pins on the right of the valve */
+    .pin.dir-left::after {
+      left: auto;
+      right: 100%;
+      top: 50%;
+      width: 16px;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    .pin.dir-left::before {
+      content: "◂";
+      left: auto;
+      right: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    /* Upward arrow stem for pins below the valve */
+    .pin.dir-up::after {
+      top: auto;
+      bottom: 100%;
+      left: 50%;
+      width: 2px;
+      height: 16px;
+      transform: translateX(-50%);
+    }
+    .pin.dir-up::before {
+      content: "▴";
+      top: auto;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
     .pin:hover, .pin.active {
       background: var(--accent);
-      transform: translate(-50%, -50%) scale(1.15);
+      transform: translate(-50%, -50%) scale(1.16);
       z-index: 8;
     }
     .pin:hover::after, .pin.active::after { background: var(--accent); }
@@ -147,11 +190,24 @@
       font-weight: 600;
       white-space: nowrap;
       pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
+
+    .pin.dir-left .pin-label {
+      left: auto;
+      right: 34px;
+    }
+
     .pin:hover .pin-label,
     .pin.active .pin-label,
     .pin-overlay.show-labels .pin-label {
       display: block;
+    }
+
+    #coord-readout {
+      display: none; position: absolute; top: 14px; left: 14px;
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+      padding: 8px 12px; border-radius: 6px; font-size: 0.78rem; z-index: 15;
     }
 
     .controls-bar {
@@ -179,6 +235,19 @@
     }
     .tab.active { color: var(--primary); border-bottom-color: var(--primary); background: #fff; }
 
+    .active-banner {
+      display: none;
+      margin: 14px 18px 0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .active-banner.visible { display: block; }
+
     .tab-content { padding: 18px; display: none; flex: 1; }
     .tab-content.active { display: block; }
 
@@ -186,7 +255,7 @@
       border: 1px solid var(--border); border-radius: 8px; padding: 12px;
       margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s, background 0.2s;
     }
-    .part-card:hover, .part-card.active { border-color: var(--primary); background: #f0f7ff; }
+    .part-card:hover, .part-card.active { border-color: var(--primary); background: #f0f7ff; box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.12); }
     .part-card h3 { font-size: 0.95rem; color: var(--primary); margin-bottom: 4px; }
     .part-card p { font-size: 0.85rem; line-height: 1.45; color: #334155; }
     .badge {
@@ -198,16 +267,17 @@
       background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px;
       border-radius: 4px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.5;
     }
-    .quiz-q { font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; }
+    .quiz-meta { font-size: 0.78rem; color: #64748b; margin-bottom: 6px; font-weight: 600; }
+    .quiz-q { font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; line-height: 1.45; }
     .quiz-opt {
       display: block; width: 100%; text-align: left; padding: 10px 12px;
       margin-bottom: 8px; border: 1px solid var(--border); border-radius: 6px;
-      background: #fff; cursor: pointer; font-size: 0.86rem;
+      background: #fff; cursor: pointer; font-size: 0.86rem; line-height: 1.35;
     }
     .quiz-opt:hover { background: #f1f5f9; }
     .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 600; }
     .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
-    #quiz-feedback { margin-top: 10px; font-size: 0.86rem; font-weight: 500; }
+    #quiz-feedback { margin-top: 10px; font-size: 0.86rem; line-height: 1.45; font-weight: 500; }
 
     @media (max-width: 768px) {
       .workspace { flex-direction: column; }
@@ -219,17 +289,19 @@
 <body>
 
 <header>
-  <h1>Caleffi Unvented Combination Valve (Monobloc)</h1>
-  <div class="header-actions">
-    <span class="reg-pill">UK Building Regs Part G3</span>
-    <button class="btn-header" onclick="toggleFullScreen()">Full Screen</button>
-  </div>
+  <h1>Cold Water Inlet Control Set (Caleffi Multibloc)</h1>
+  <span class="reg-pill">UK Building Regs Part G3</span>
 </header>
 
 <div class="workspace">
-  <div class="viewer-pane">
+  <div class="viewer-pane" id="viewer-pane">
+    <div id="coord-readout">
+      Click on the viewer pane to read pin %: <strong id="coord-values">None yet</strong>
+    </div>
+
     <div class="sketchfab-embed-wrapper">
       <iframe
+        id="sketchfab-frame"
         title="Meshy_AI_ Brass_ Valve_ Assembly_"
         frameborder="0"
         allowfullscreen
@@ -244,12 +316,12 @@
       </iframe>
 
       <div class="pin-overlay visible" id="pin-overlay">
-        <button class="pin" style="left: 28%; top: 32%;" onclick="selectPart(1)">1<span class="pin-label">Strainer &amp; Isolator</span></button>
-        <button class="pin" style="left: 44%; top: 28%;" onclick="selectPart(2)">2<span class="pin-label">PRV</span></button>
-        <button class="pin" style="left: 58%; top: 34%;" onclick="selectPart(3)">3<span class="pin-label">Check Valve</span></button>
-        <button class="pin" style="left: 72%; top: 28%;" onclick="selectPart(4)">4<span class="pin-label">Expansion Relief</span></button>
-        <button class="pin" style="left: 38%; top: 62%;" onclick="selectPart(5)">5<span class="pin-label">Vessel Port</span></button>
-        <button class="pin" style="left: 62%; top: 64%;" onclick="selectPart(6)">6<span class="pin-label">Balanced Cold</span></button>
+        <button class="pin dir-right" style="left: 28%; top: 27%;" onclick="selectPart(1)">1<span class="pin-label">3 Bar PRV &amp; Strainer</span></button>
+        <button class="pin dir-left" style="left: 72%; top: 28%;" onclick="selectPart(2)">2<span class="pin-label">Expansion Relief (Tundish)</span></button>
+        <button class="pin dir-right" style="left: 24%; top: 52%;" onclick="selectPart(3)">3<span class="pin-label">Cold Mains In</span></button>
+        <button class="pin dir-left" style="left: 75%; top: 52%;" onclick="selectPart(4)">4<span class="pin-label">Cold Supply to Cylinder</span></button>
+        <button class="pin dir-up" style="left: 39%; top: 77%;" onclick="selectPart(5)">5<span class="pin-label">3 Bar Balanced Cold Feed</span></button>
+        <button class="pin dir-up" style="left: 59%; top: 77%;" onclick="selectPart(6)">6<span class="pin-label">Expansion Vessel Port</span></button>
       </div>
 
       <p class="sketchfab-credit">
@@ -262,56 +334,60 @@
     </div>
 
     <div class="controls-bar">
-      <span>Drag model to orbit • Click pins 1–6 to highlight notes</span>
+      <span>Drag model to orbit • Click pins 1–6 to inspect on the right</span>
       <div class="btn-group">
         <button class="btn-small toggled" id="pins-btn" onclick="togglePins(this)">Hide Pins</button>
         <button class="btn-small" id="labels-btn" onclick="toggleLabels(this)">Show Labels</button>
+        <button class="btn-small" id="coord-btn" onclick="toggleCoordTool(this)">Pin % Tool</button>
+        <button class="btn-small" onclick="resetSelection()">Reset View</button>
       </div>
     </div>
   </div>
 
-  <div class="info-pane">
+  <div class="info-pane" id="info-pane">
     <div class="tabs">
       <div class="tab active" onclick="switchTab('parts', this)">Components</div>
       <div class="tab" onclick="switchTab('regs', this)">G3 &amp; Flow Path</div>
       <div class="tab" onclick="switchTab('quiz', this)">Fault Check</div>
     </div>
 
+    <div class="active-banner" id="active-banner"></div>
+
     <div id="tab-parts" class="tab-content active">
       <div class="part-card" id="card-1" onclick="selectPart(1)">
-        <h3>1. Isolating Valve &amp; Line Strainer</h3>
-        <p>Quarter-turn ball isolator at the mains inlet paired with a removable stainless-steel mesh strainer (typically 500–600 µm) to trap debris before it damages downstream seats.</p>
-        <span class="badge">Service: Isolate &amp; flush mesh annually</span>
+        <h3>1. 3 Bar Pressure Reducing Valve &amp; Line Strainer</h3>
+        <p>Regulates incoming cold mains pressure down to a nominal 3 bar working pressure and includes an integrated strainer to catch debris before it reaches downstream valve seats.</p>
+        <span class="badge">Upper Left: PRV &amp; Strainer Assembly</span>
       </div>
 
       <div class="part-card" id="card-2" onclick="selectPart(2)">
-        <h3>2. Pressure Reducing Valve (PRV)</h3>
-        <p>Cartridge-style drop-tight PRV that steps down fluctuating incoming mains pressure to a steady working pressure (commonly preset to <strong>3.0 bar</strong> or <strong>3.5 bar</strong>).</p>
-        <span class="badge">Function: Stabilises dynamic &amp; static pressure</span>
+        <h3>2. Expansion Relief (Discharges to Tundish)</h3>
+        <p>Safety relief valve housed in the multibloc casting that opens to relieve excess thermal expansion pressure, discharging via D1 pipework into the tundish.</p>
+        <span class="badge">Upper Right: Relief Outlet to Tundish</span>
       </div>
 
       <div class="part-card" id="card-3" onclick="selectPart(3)">
-        <h3>3. Single Check Valve (Non-Return)</h3>
-        <p>Prevents expanded hot water from back-feeding into the cold mains supply and balanced cold draw-off, ensuring thermal expansion is directed into the expansion vessel.</p>
-        <span class="badge">Compliance: Water Supply (Water Fittings) Regs</span>
+        <h3>3. Cold Mains In</h3>
+        <p>Primary incoming cold water main connection feeding the multibloc brass body and directing flow through the inlet control group.</p>
+        <span class="badge">Left Port: Cold Water Mains Inlet</span>
       </div>
 
       <div class="part-card" id="card-4" onclick="selectPart(4)">
-        <h3>4. Expansion Relief Valve (Safety)</h3>
-        <p>Spring-loaded safety relief valve (commonly set to <strong>6.0 bar</strong> or <strong>8.0 bar</strong> depending on cylinder rating) with manual twist-test cap. Discharges to the tundish if the expansion vessel fails.</p>
-        <span class="badge">Discharge: D1 pipe to Tundish</span>
+        <h3>4. Cold Water Supply to Cylinder</h3>
+        <p>Regulated cold water feed exiting the multibloc assembly to supply the unvented hot water cylinder.</p>
+        <span class="badge">Right Port: Cylinder Cold Feed</span>
       </div>
 
       <div class="part-card" id="card-5" onclick="selectPart(5)">
-        <h3>5. Expansion Vessel Connection Port</h3>
-        <p>Dedicated port located <em>downstream</em> of the check valve and <em>upstream</em> of the cylinder cold feed, allowing expanding water to compress the vessel diaphragm.</p>
-        <span class="badge">Pre-charge: Match PRV setting (e.g., 3.0 bar)</span>
+        <h3>5. 3 Bar Balanced Cold Feed</h3>
+        <p>Provides a pressure-regulated cold supply matched to the system working pressure for balanced cold take-offs and mixers.</p>
+        <span class="badge">Lower Left: Balanced Cold Take-Off</span>
       </div>
 
       <div class="part-card" id="card-6" onclick="selectPart(6)">
-        <h3>6. Balanced Cold Water Take-Off</h3>
-        <p>Provides cold water regulated to the exact same pressure as the hot water outlet—essential for thermostatic shower mixers and monobloc taps.</p>
-        <span class="badge">Note: Taken after PRV, before check valve (model dependent)</span>
+        <h3>6. Connection to Expansion Vessel</h3>
+        <p>Dedicated port connecting the potable expansion vessel so expanding water can compress the vessel cushion rather than lifting the relief valve.</p>
+        <span class="badge">Lower Right: Expansion Vessel Port</span>
       </div>
     </div>
 
@@ -320,36 +396,46 @@
         <strong>Critical Part G3 Rule:</strong> Never install an isolating valve between the expansion relief valve and the unvented cylinder cold feed.
       </div>
       <div class="part-card">
-        <h3>Correct Hydraulic Sequence</h3>
-        <p>1. Mains Cold Inlet &rarr; 2. Line Strainer &rarr; 3. Pressure Reducing Valve &rarr; 4. Balanced Cold Port &rarr; 5. Check Valve &rarr; 6. Expansion Vessel &amp; Expansion Relief Valve &rarr; 7. Cylinder Cold Inlet.</p>
+        <h3>Multibloc Function</h3>
+        <p>Combines core unvented cold-water control and safety functions into a single brass casting, feeding both the cylinder cold supply and balanced cold requirements.</p>
       </div>
       <div class="part-card">
         <h3>Tundish &amp; Discharge (D1 / D2)</h3>
-        <p>The expansion relief valve connects via <strong>D1</strong> (metal pipe) to a visible tundish within 600 mm of the cylinder, followed by <strong>D2</strong> (temperature-resistant pipework) with a continuous fall to a safe termination.</p>
+        <p>The expansion relief discharge connects via <strong>D1</strong> to a visible tundish, followed by <strong>D2</strong> with a continuous fall to a safe termination.</p>
       </div>
       <div class="part-card">
         <h3>Commissioning Checks</h3>
-        <p>• Check expansion vessel air pre-charge with zero water pressure.<br>
-- Verify static cold pressure after PRV matches manufacturer spec.<br>
-- Manually lift/twist both Expansion Relief and T&amp;P Relief valves to confirm clear discharge through the tundish.</p>
+        <p>• Confirm expansion vessel pre-charge is set properly.<br>
+• Check regulated pressure and balanced cold connections.<br>
+• Test relief operation and verify clear discharge through the tundish.</p>
       </div>
     </div>
 
     <div id="tab-quiz" class="tab-content">
-      <p class="quiz-q" id="q-text">Scenario 1: Water drips continuously through the tundish ONLY while the cylinder is heating up, then stops once the thermostat satisfies. What is the primary fault?</p>
-      <div id="q-options">
-        <button class="quiz-opt" onclick="checkAnswer(this, false)">A. Blocked inline strainer</button>
-        <button class="quiz-opt" onclick="checkAnswer(this, true)">B. Loss of air pre-charge or ruptured diaphragm in the potable expansion vessel</button>
-        <button class="quiz-opt" onclick="checkAnswer(this, false)">C. Failed check valve letting mains water into the hot draw-off</button>
-      </div>
+      <div class="quiz-meta" id="q-meta">Fault Scenario 1 of 6</div>
+      <p class="quiz-q" id="q-text"></p>
+      <div id="q-options"></div>
       <div id="quiz-feedback"></div>
-      <button class="btn-small" style="margin-top: 14px;" onclick="nextQuestion()">Next Scenario &rarr;</button>
+      <button class="btn-small" style="margin-top: 14px;" onclick="nextQuestion()">Next Fault Scenario &rarr;</button>
     </div>
   </div>
 </div>
 
 <script>
   const overlay = document.getElementById('pin-overlay');
+  const frame = document.getElementById('sketchfab-frame');
+  const infoPane = document.getElementById('info-pane');
+  const activeBanner = document.getElementById('active-banner');
+  let coordToolActive = false;
+
+  const partSummaries = {
+    1: "Selected Pin 1: 3 Bar Pressure Reducing Valve & Line Strainer — steps down cold mains pressure and filters debris.",
+    2: "Selected Pin 2: Expansion Relief — discharges thermal expansion water via D1 to the tundish.",
+    3: "Selected Pin 3: Cold Mains In — incoming cold water supply entering the multibloc casting.",
+    4: "Selected Pin 4: Cold Water Supply to Cylinder — regulated cold feed routed to the unvented cylinder.",
+    5: "Selected Pin 5: 3 Bar Balanced Cold Feed — pressure-matched cold supply for balanced take-offs.",
+    6: "Selected Pin 6: Connection to Expansion Vessel — accommodates thermal expansion volume."
+  };
 
   function togglePins(btn) {
     const visible = overlay.classList.toggle('visible');
@@ -363,13 +449,24 @@
     btn.textContent = showing ? 'Hide Labels' : 'Show Labels';
   }
 
-  function toggleFullScreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen();
-    }
+  function toggleCoordTool(btn) {
+    coordToolActive = !coordToolActive;
+    btn.classList.toggle('toggled', coordToolActive);
+    document.getElementById('coord-readout').style.display = coordToolActive ? 'block' : 'none';
+    frame.style.pointerEvents = coordToolActive ? 'none' : 'auto';
   }
+
+  overlay.addEventListener('click', (event) => {
+    if (!coordToolActive || event.target.closest('.pin')) return;
+    const rect = overlay.getBoundingClientRect();
+    const leftPct = (((event.clientX - rect.left) / rect.width) * 100).toFixed(1);
+    const topPct = (((event.clientY - rect.top) / rect.height) * 100).toFixed(1);
+    const cssPos = `left: ${leftPct}%; top: ${topPct}%;`;
+    document.getElementById('coord-values').textContent = cssPos;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(cssPos).catch(() => {});
+    }
+  });
 
   function switchTab(tabId, el) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -385,53 +482,99 @@
 
     const card = document.getElementById('card-' + num);
     const pins = document.querySelectorAll('.pin');
-    if (card) { card.classList.add('active'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-    if (pins[num - 1]) { pins[num - 1].classList.add('active'); }
+
+    overlay.classList.add('visible');
+    const pinsBtn = document.getElementById('pins-btn');
+    if (pinsBtn) {
+      pinsBtn.classList.add('toggled');
+      pinsBtn.textContent = 'Hide Pins';
+    }
+
+    if (pins[num - 1]) {
+      pins[num - 1].classList.add('active');
+    }
+
+    if (partSummaries[num]) {
+      activeBanner.textContent = partSummaries[num];
+      activeBanner.classList.add('visible');
+    }
+
+    if (card) {
+      card.classList.add('active');
+      infoPane.scrollTo({ top: Math.max(0, card.offsetTop - infoPane.offsetTop - 60), behavior: 'smooth' });
+    }
+  }
+
+  function resetSelection() {
+    document.querySelectorAll('.part-card').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.pin').forEach(p => p.classList.remove('active'));
+    activeBanner.textContent = "";
+    activeBanner.classList.remove('visible');
+    frame.src = frame.src;
   }
 
   const questions = [
     {
-      q: "Scenario 1: Water drips continuously through the tundish ONLY while the cylinder is heating up, then stops once the thermostat satisfies. What is the primary fault?",
+      q: "Fault 1: Water drips through the tundish ONLY while the cylinder is heating up, then stops once heating finishes. What is the most likely cause?",
       opts: [
-        { text: "A. Blocked inline strainer", correct: false },
-        { text: "B. Loss of air pre-charge or ruptured diaphragm in the potable expansion vessel", correct: true },
-        { text: "C. Failed check valve letting mains water into the hot draw-off", correct: false }
+        { text: "A. Blocked cold mains inlet on the left", correct: false },
+        { text: "B. Lost air pre-charge or failed diaphragm in the expansion vessel", correct: true },
+        { text: "C. 3 bar balanced cold feed capped off", correct: false }
       ],
-      exp: "Correct: Without an air cushion in the expansion vessel, thermal expansion pushes system pressure up to the 6 bar Expansion Relief Valve threshold during heat-up."
+      exp: "Correct: Without a proper air cushion in the expansion vessel, thermal expansion raises system pressure to the expansion relief valve setting during heat-up."
     },
     {
-      q: "Scenario 2: Water discharges constantly through the tundish even when the cylinder is cold and no heating is active. Which component on the combination valve is likely passing?",
+      q: "Fault 2: Water discharges continuously from the expansion relief port even when the system is cold and not heating. What should you check?",
       opts: [
-        { text: "A. PRV cartridge letting mains pressure creep above 6 bar, lifting the Expansion Relief Valve", correct: true },
-        { text: "B. Balanced cold take-off restriction", correct: false },
-        { text: "C. Motorized 2-port zone valve stuck closed", correct: false }
+        { text: "A. PRV seat passing or debris holding it open, allowing high mains pressure to lift the relief valve", correct: true },
+        { text: "B. 3 bar balanced cold take-off port", correct: false },
+        { text: "C. Tundish air gap clearance", correct: false }
       ],
-      exp: "Correct: Debris under the PRV seat allows static pressure to equalize with high incoming mains pressure, lifting the 6 bar expansion relief valve."
+      exp: "Correct: If incoming mains pressure isn't regulated down properly or debris fouls the PRV seat, pressure can exceed the expansion relief threshold even when cold."
     },
     {
-      q: "Scenario 3: Hot and cold flow rates at all taps drop dramatically over several months, while incoming mains pressure at the garden tap remains high. What should you inspect first?",
+      q: "Fault 3: Hot and cold flow rates at outlets drop noticeably over time, while cold mains pressure at a direct tap outside remains strong. What is a likely fault?",
       opts: [
-        { text: "A. T&P relief valve temperature probe", correct: false },
-        { text: "B. The combination valve's integrated line strainer mesh", correct: true },
-        { text: "C. Cylinder immersion heater thermostat", correct: false }
+        { text: "A. Scale or grit clogging the integrated line strainer on the PRV/inlet side", correct: true },
+        { text: "B. Expansion vessel over-pressurised with air", correct: false },
+        { text: "C. D2 discharge pipe running with a fall", correct: false }
       ],
-      exp: "Correct: Scale or debris buildup in the inlet strainer restricts dynamic flow through the entire monobloc body."
+      exp: "Correct: Debris or scale build-up in the line strainer restricts dynamic flow through the inlet control group."
+    },
+    {
+      q: "Fault 4: A thermostatic mixer shower fluctuates sharply in temperature whenever another cold tap is opened. Which connection on the inlet set is relevant?",
+      opts: [
+        { text: "A. Expansion relief discharge port", correct: false },
+        { text: "B. 3 bar balanced cold feed (or pressure regulation/balancing setup)", correct: true },
+        { text: "C. Tundish inlet", correct: false }
+      ],
+      exp: "Correct: Balanced cold water feeds help keep cold and hot pressures matched so cold draw-off doesn't cause severe temperature swings."
+    },
+    {
+      q: "Fault 5: When testing the expansion relief valve, water barely trickles out or backs up toward the valve body. What should you inspect?",
+      opts: [
+        { text: "A. Expansion vessel air valve cap", correct: false },
+        { text: "B. D1 / D2 discharge pipework for blockages, kinks, or improper fall/termination", correct: true },
+        { text: "C. Cold water supply to cylinder isolation", correct: false }
+      ],
+      exp: "Correct: Restricted or blocked discharge pipework (D1/D2) prevents safe, free discharge from the relief valve through the tundish."
+    },
+    {
+      q: "Fault 6: Water is weeping from the expansion vessel connection port (lower right) even after tightening the union/fitting. What is a common cause?",
+      opts: [
+        { text: "A. Damaged/worn washer or seal, or misaligned threads on the vessel connection", correct: true },
+        { text: "B. Cold mains inlet valve fully open", correct: false },
+        { text: "C. Cylinder thermostat set to 60°C", correct: false }
+      ],
+      exp: "Correct: A damaged sealing washer/gasket, debris on the sealing face, or cross-threaded connection can cause a leak at the vessel port."
     }
   ];
 
   let qIndex = 0;
-  function checkAnswer(btn, isCorrect) {
-    const buttons = document.querySelectorAll('.quiz-opt');
-    buttons.forEach(b => b.disabled = true);
-    btn.classList.add(isCorrect ? 'correct' : 'wrong');
-    document.getElementById('quiz-feedback').textContent = isCorrect
-      ? questions[qIndex].exp
-      : "Incorrect — review the hydraulic sequence and try again.";
-  }
 
-  function nextQuestion() {
-    qIndex = (qIndex + 1) % questions.length;
+  function renderQuestion() {
     const item = questions[qIndex];
+    document.getElementById('q-meta').textContent = `Fault Scenario ${qIndex + 1} of ${questions.length}`;
     document.getElementById('q-text').textContent = item.q;
     document.getElementById('quiz-feedback').textContent = "";
     const optsContainer = document.getElementById('q-options');
@@ -444,6 +587,22 @@
       optsContainer.appendChild(b);
     });
   }
+
+  function checkAnswer(btn, isCorrect) {
+    const buttons = document.querySelectorAll('.quiz-opt');
+    buttons.forEach(b => b.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    document.getElementById('quiz-feedback').textContent = isCorrect
+      ? questions[qIndex].exp
+      : "Incorrect — review the fault symptom and try the next scenario.";
+  }
+
+  function nextQuestion() {
+    qIndex = (qIndex + 1) % questions.length;
+    renderQuestion();
+  }
+
+  renderQuestion();
 </script>
 </body>
 </html>
